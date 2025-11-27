@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Patient & Appointment Manager</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+    body { margin: 0; background: #f4f6fb; }
+
+    /* NAVBAR */
+    .navbar {
+      background: #1f2937;
+      color: white;
+      padding: 15px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .navbar h1 { font-size: 20px; }
+    .nav-links button {
+      margin-left: 10px;
+      padding: 8px 15px;
+      background: #3b82f6;
+      border: none;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+    }
+
+    .container { padding: 20px 40px; }
+
+    /* CARDS */
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+    }
+
+    /* FORMS */
+    form input, form select {
+      padding: 10px;
+      margin: 5px 0;
+      width: 100%;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+
+    form button {
+      background: #10b981;
+      color: white;
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    /* TABLE */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #ddd;
+      text-align: left;
+    }
+
+    /* BADGES */
+    .badge {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      color: white;
+    }
+    .pending { background: orange; }
+    .confirmed { background: green; }
+    .cancelled { background: red; }
+
+    .hidden { display: none; }
+
+    .action-btn {
+      padding: 5px 10px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      color: white;
+    }
+
+    .edit { background: #3b82f6; }
+    .delete { background: #ef4444; }
+  </style>
+</head>
+<body>
+
+  <div class="navbar">
+    <h1>Patient Management System</h1>
+    <div class="nav-links">
+      <button onclick="showSection('patients')">Patients</button>
+      <button onclick="showSection('appointments')">Appointments</button>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- PATIENT SECTION -->
+    <div id="patients" class="section">
+      <div class="card">
+        <h2>Add Patient</h2>
+        <form id="patientForm">
+          <input type="text" id="pname" placeholder="Patient Name" required>
+          <input type="number" id="page" placeholder="Age" required>
+          <input type="text" id="pphone" placeholder="Phone" required>
+          <button type="submit">Add Patient</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Patient List</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Age</th>
+              <th>Phone</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="patientTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- APPOINTMENT SECTION -->
+    <div id="appointments" class="section hidden">
+      <div class="card">
+        <h2>Add Appointment</h2>
+        <form id="appointmentForm">
+          <select id="patientSelect"></select>
+          <input type="date" id="adate" required>
+          <select id="astatus">
+            <option value="pending">Pending</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <button type="submit">Add Appointment</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Appointments</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Patient</th>
+              <th>Date</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="appointmentTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+let patients = JSON.parse(localStorage.getItem('patients')) || [];
+let appointments = JSON.parse(localStorage.getItem('appointments')) || [];
+
+function saveData() {
+  localStorage.setItem('patients', JSON.stringify(patients));
+  localStorage.setItem('appointments', JSON.stringify(appointments));
+}
+
+function showSection(section) {
+  document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+  document.getElementById(section).classList.remove('hidden');
+}
+
+// PATIENT CRUD
+document.getElementById('patientForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const patient = {
+    id: Date.now(),
+    name: pname.value,
+    age: page.value,
+    phone: pphone.value
+  };
+  patients.push(patient);
+  saveData();
+  renderPatients();
+  e.target.reset();
+});
+
+function deletePatient(id) {
+  patients = patients.filter(p => p.id !== id);
+  saveData();
+  renderPatients();
+}
+
+function renderPatients() {
+  const table = document.getElementById('patientTable');
+  table.innerHTML = '';
+  patients.forEach(p => {
+    table.innerHTML += `
+      <tr>
+        <td>${p.name}</td>
+        <td>${p.age}</td>
+        <td>${p.phone}</td>
+        <td>
+          <button class="action-btn delete" onclick="deletePatient(${p.id})">Delete</button>
+        </td>
+      </tr>`;
+  });
+  renderPatientDropdown();
+}
+
+// APPOINTMENTS
+document.getElementById('appointmentForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const appt = {
+    id: Date.now(),
+    patientId: patientSelect.value,
+    date: adate.value,
+    status: astatus.value
+  };
+  appointments.push(appt);
+  saveData();
+  renderAppointments();
+});
+
+function deleteAppointment(id) {
+  appointments = appointments.filter(a => a.id !== id);
+  saveData();
+  renderAppointments();
+}
+
+function renderAppointments() {
+  const table = document.getElementById('appointmentTable');
+  table.innerHTML = '';
+  appointments.forEach(a => {
+    const patient = patients.find(p => p.id == a.patientId);
+    table.innerHTML += `
+      <tr>
+        <td>${patient ? patient.name : 'Unknown'}</td>
+        <td>${a.date}</td>
+        <td><span class="badge ${a.status}">${a.status}</span></td>
+        <td>
+          <button class="action-btn delete" onclick="deleteAppointment(${a.id})">Delete</button>
+        </td>
+      </tr>`;
+  });
+}
+
+function renderPatientDropdown() {
+  patientSelect.innerHTML = patients.map(p => 
+    `<option value="${p.id}">${p.name}</option>`).join('');
+}
+
+renderPatients();
+renderAppointments();
+</script>
+</body>
+</html>
